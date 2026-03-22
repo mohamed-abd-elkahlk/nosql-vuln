@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL Injection Lab - User Profile</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo"><strong>NoSQL Injection Lab</strong></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>User Profile</h1>
+        <div id="status" class="status"></div>
+        <div id="profileData" style="display: none;">
+            <p><strong>Name:</strong> <span id="userName"></span></p>
+            <p><strong>Email:</strong> <span id="userEmail"></span></p>
+            <p><strong>Role:</strong> <span id="userRole"></span></p>
+            <p><strong>Account ID:</strong> <span id="userId"></span></p>
+        </div>
+    </div>
+
+    <script>
+        async function loadProfile() {
+            const token = localStorage.getItem('token');
+            const status = document.getElementById('status');
+
+            if (!token) {
+                status.innerText = "Please login first.";
+                status.classList.add('error');
+                setTimeout(() => window.location.href = '/login.html', 1500);
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/user/profile', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('profileData').style.display = 'block';
+                    document.getElementById('userName').innerText = data.user.name;
+                    document.getElementById('userEmail').innerText = data.user.email;
+                    document.getElementById('userRole').innerText = data.user.role;
+                    document.getElementById('userId').innerText = data.user._id;
+                } else {
+                    status.innerText = data.message;
+                    status.classList.add('error');
+                }
+            } catch (err) {
+                status.innerText = "Error loading profile";
+                status.classList.add('error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

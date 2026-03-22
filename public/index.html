@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL Injection Lab - Home</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo"><strong>NoSQL Injection Lab</strong></div>
+        <div id="nav-links" class="nav-links">
+            <a href="/">Home</a>
+            <a href="/login.html">Login</a>
+            <a href="/register.html">Register</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Welcome to the NoSQL Injection Lab</h1>
+        <p>This is an educational environment designed to demonstrate common NoSQL vulnerabilities in a Node.js + MongoDB environment.</p>
+
+        <h2>Available Labs</h2>
+        <ul>
+            <li><strong>Login Bypass:</strong> Bypass the login screen using NoSQL query operators (<code>$gt</code>, <code>$ne</code>).</li>
+            <li><strong>Privilege Escalation:</strong> Infiltrate the registration process by injecting administrative roles via mass assignment.</li>
+            <li><strong>JWT Exploitation:</strong> Once you've bypassed authentication, explore the administrative dashboards using the issued JSON Web Token.</li>
+        </ul>
+
+        <div id="userInfo" style="display: none; margin-top: 2rem; border-top: 1px solid #ddd; padding-top: 1rem;">
+            <h3>Session Info</h3>
+            <p><strong>Status:</strong> Logged In</p>
+            <p><strong>Role:</strong> <span id="userRole"></span></p>
+            <div id="dashboardLinks"></div>
+            <button class="logout-btn" onclick="logout()" style="margin-top: 1rem;">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (token) {
+            // Simple JWT decode to show role (educational only)
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+                const decoded = JSON.parse(jsonPayload);
+
+                document.getElementById('userInfo').style.display = 'block';
+                document.getElementById('userRole').innerText = decoded.role;
+                document.getElementById('userRole').style.color = decoded.role === 'admin' ? 'var(--danger)' : 'var(--success)';
+                document.getElementById('userRole').style.fontWeight = 'bold';
+
+                const dbLinks = document.getElementById('dashboardLinks');
+                dbLinks.innerHTML = '<a href="/user.html">Go to User Dashboard</a>';
+                if (decoded.role === 'admin') {
+                    dbLinks.innerHTML += ' | <a href="/admin.html">Go to Admin Dashboard</a>';
+                }
+            } catch (e) {
+                console.error("Token error", e);
+                localStorage.removeItem('token');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

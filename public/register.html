@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL Injection Lab - Register</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo"><strong>NoSQL Injection Lab</strong></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/login.html">Login</a>
+            <a href="/register.html">Register</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Register</h1>
+        <p>Create a new account. Try to escalate your privileges during registration!</p>
+
+        <form id="regForm">
+            <div id="standardFields">
+                <input type="text" id="name" placeholder="Full Name" required>
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+            </div>
+
+            <div id="advancedFields" style="display: none;">
+                <label>Raw JSON Body (Property Injection / Mass Assignment):</label>
+                <textarea id="rawJson" rows="8" style="width: 100%; font-family: monospace; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">{
+  "name": "Hacker",
+  "email": "hacker@example.com",
+  "password": "password",
+  "role": "admin"
+}</textarea>
+            </div>
+
+            <div style="margin: 0.5rem 0;">
+                <input type="checkbox" id="useRawJson"> <label for="useRawJson">Use Raw JSON (Injection Mode)</label>
+            </div>
+
+            <button type="submit">Sign Up</button>
+        </form>
+
+        <div id="status" class="status"></div>
+
+        <div class="exploit-box">
+            <h3>⚠️ Lab Guide: Mass Assignment / Privilege Escalation</h3>
+            <p>The registration route uses <code>new User({ ...req.body, password: hashedPassword })</code>. This is a common vulnerability known as <strong>Mass Assignment</strong>.</p>
+            <p><strong>Privilege Escalation Steps:</strong></p>
+            <ol>
+                <li>Check the <strong>"Use Raw JSON"</strong> box.</li>
+                <li>Add the <code>"role": "admin"</code> property to your JSON body.</li>
+                <li>Submit the form. Your account will be created with administrative rights!</li>
+            </ol>
+            <pre>{
+  "name": "Hacker",
+  "email": "hacker@example.com",
+  "password": "password",
+  "role": "admin"
+}</pre>
+        </div>
+    </div>
+
+    <script>
+        const useRawJson = document.getElementById('useRawJson');
+        const standardFields = document.getElementById('standardFields');
+        const advancedFields = document.getElementById('advancedFields');
+
+        const nameInput = document.getElementById('name');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+
+        useRawJson.addEventListener('change', (e) => {
+            const isChecked = e.target.checked;
+            standardFields.style.display = isChecked ? 'none' : 'block';
+            advancedFields.style.display = isChecked ? 'block' : 'none';
+
+            // Toggle required attribute to avoid validation on hidden fields
+            nameInput.required = !isChecked;
+            emailInput.required = !isChecked;
+            passwordInput.required = !isChecked;
+        });
+
+        document.getElementById('regForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const status = document.getElementById('status');
+            status.className = 'status';
+
+            let body;
+            if (useRawJson.checked) {
+                try {
+                    body = JSON.parse(document.getElementById('rawJson').value);
+                } catch (err) {
+                    status.innerText = "Invalid JSON format";
+                    status.classList.add('error');
+                    return;
+                }
+            } else {
+                body = {
+                    name: document.getElementById('name').value,
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                };
+            }
+
+            try {
+                const res = await fetch('/api/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    status.innerText = "User created successfully! Proceeding to Login...";
+                    status.classList.add('success');
+                    setTimeout(() => window.location.href = '/login.html', 1500);
+                } else {
+                    status.innerText = data.message || "Registration failed";
+                    status.classList.add('error');
+                }
+            } catch (err) {
+                status.innerText = "Network error";
+                status.classList.add('error');
+            }
+        });
+    </script>
+</body>
+</html>

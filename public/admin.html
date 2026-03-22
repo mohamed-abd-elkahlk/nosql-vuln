@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoSQL Injection Lab - Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo"><strong>NoSQL Injection Lab</strong></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container" style="border-top: 5px solid var(--danger);">
+        <h1>Admin Dashboard</h1>
+        <p>This page is restricted to administrative users only.</p>
+
+        <div id="status" class="status"></div>
+
+        <div id="adminContent" style="display: none;">
+            <div class="status success">
+                🛡️ Authentication Successful! You have administrative access.
+            </div>
+            <h3>Secret Admin Resources</h3>
+            <ul>
+                <li>User Management (Placeholder)</li>
+                <li>System Logs (Placeholder)</li>
+                <li>Database Backups (Placeholder)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function loadAdmin() {
+            const token = localStorage.getItem('token');
+            const status = document.getElementById('status');
+
+            if (!token) {
+                status.innerText = "Access denied. Please login.";
+                status.classList.add('error');
+                setTimeout(() => window.location.href = '/login.html', 1500);
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/dashboard', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('adminContent').style.display = 'block';
+                } else {
+                    status.innerText = data.message;
+                    status.classList.add('error');
+                    setTimeout(() => window.location.href = '/', 2000);
+                }
+            } catch (err) {
+                status.innerText = "Error verifying admin status";
+                status.classList.add('error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+
+        loadAdmin();
+    </script>
+</body>
+</html>
